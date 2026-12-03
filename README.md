@@ -24,45 +24,51 @@
 - Docker, Docker Compose
 
 ## Структура проекта
-xray-expert-system/
-│
-├── app/                              # Исходный код приложения
-│   ├── __init__.py
-│   ├── main.py                       # FastAPI-приложение, маршруты
-│   ├── service.py                    # Оркестратор StudyService
-│   │
-│   ├── models/                       # Нейросетевые компоненты
-│   │   ├── __init__.py
-│   │   ├── classifier.py             # ChestXRayClassifier (DenseNet-121)
-│   │   └── gradcam.py                # GradCAMVisualizer
-│   │
-│   ├── recommender/                  # Рекомендательный модуль
-│   │   ├── __init__.py
-│   │   ├── preference_matrix.py      # PreferenceMatrix (CSR/COO)
-│   │   ├── distances.py              # DistanceCalculator (косинус + евклид)
-│   │   └── engine.py                 # RecommendationEngine (top-k + порог)
-│   │
-│   ├── report/                       # Генерация заключений
-│   │   ├── __init__.py
-│   │   └── generator.py              # ReportGenerator (шаблоны)
-│   │
-│   └── storage/                      # Работа с базой данных
-│       ├── __init__.py
-│       └── repository.py             # StudyRepository (SQLite)
-│
-├── templates/                        # HTML-шаблоны (Jinja2)
-│   ├── index.html                    # Главная страница (загрузка + результаты)
-│   └── history.html                  # Страница истории исследований
-│
-├── static/                           # Статические файлы
-│   └── style.css                     # Стили интерфейса
-│
-├── requirements.txt                  # Зависимости Python
-├── Dockerfile                        # Образ для контейнера
-├── docker-compose.yml                # Запуск через Docker Compose
-├── .gitignore                        # Исключения для Git
-└── README.md                         # Описание проекта
 
+```text
+xray-expert-system/
+├── app/
+│   ├── main.py                  # FastAPI-приложение, маршруты
+│   ├── service.py               # Оркестратор StudyService
+│   ├── models/
+│   │   ├── classifier.py        # ChestXRayClassifier (DenseNet-121)
+│   │   └── gradcam.py           # GradCAMVisualizer
+│   ├── recommender/
+│   │   ├── preference_matrix.py # PreferenceMatrix (CSR/COO)
+│   │   ├── distances.py         # DistanceCalculator (косинус + евклид)
+│   │   └── engine.py            # RecommendationEngine (top-k + порог)
+│   ├── report/
+│   │   └── generator.py         # ReportGenerator (шаблоны)
+│   └── storage/
+│       └── repository.py        # StudyRepository (SQLite)
+├── templates/
+│   ├── index.html               # Главная страница
+│   └── history.html             # Страница истории
+├── static/
+│   └── style.css                # Стили интерфейса
+├── requirements.txt
+├── Dockerfile
+├── docker-compose.yml
+├── .gitignore
+└── README.md
+```
+
+### Назначение ключевых файлов
+
+| Файл | Назначение |
+|---|---|
+| `app/main.py` | FastAPI-приложение и маршруты |
+| `app/service.py` | Оркестратор StudyService |
+| `app/models/classifier.py` | Классификатор ChestXRayClassifier (DenseNet-121) |
+| `app/models/gradcam.py` | Визуализатор GradCAMVisualizer |
+| `app/recommender/preference_matrix.py` | Матрица предпочтений (CSR/COO) |
+| `app/recommender/distances.py` | Расчёт косинусного и евклидова расстояний |
+| `app/recommender/engine.py` | Ранжирование гипотез с порогом |
+| `app/report/generator.py` | Шаблонный генератор заключений |
+| `app/storage/repository.py` | SQLite-репозиторий исследований |
+| `templates/index.html` | Главная страница |
+| `templates/history.html` | Страница истории |
+| `static/style.css` | Стили интерфейса |
 
 ## Установка и запуск
 
@@ -77,29 +83,27 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 Открыть в браузере: http://127.0.0.1:8000
 
-Через Docker
-bash
+### Через Docker
+
+```bash
 docker compose up --build
+```
 
-API
-POST /predict - загрузить изображение, получить вероятности, гипотезы, заключение и тепловую карту
+Приложение будет доступно по адресу: http://127.0.0.1:8000
 
-GET /studies - список сохранённых исследований
+## API
 
-GET /studies/{id} - конкретное исследование
+- `POST /predict` - загрузить изображение, получить вероятности, гипотезы, заключение и тепловую карту
+- `GET /studies` - список сохранённых исследований
+- `GET /studies/{id}` - конкретное исследование
+- `GET /history` - страница истории исследований
+- `GET /health` - проверка работоспособности
+- `GET /docs` - автодокументация (Swagger UI)
 
-GET /history - страница истории исследований
+## Примечание
 
-GET /health - проверка работоспособности
-
-GET /docs - автодокументация (Swagger UI)
-
-Примечание
 Модель предобучена на ImageNet и не дообучена на рентгеновских данных. Прототип демонстрирует полный пайплайн обработки: классификация, визуализация, рекомендации, заключение. Дообучение на медицинских датасетах - перспектива развития.
 
-Связанные документы
+## Связанные документы
+
 Курсовая работа: "Прототип экспертной системы поддержки врачебных решений по рентгенограммам грудной клетки с формированием русскоязычного диагностического заключения", МИСИС, 2026.
-
-text
-
----
