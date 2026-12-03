@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>X-Ray Expert System — Прототип</title>
+    <link rel="stylesheet" href="../static/style.css">
+</head>
+<body>
+
+<header class="app-header">
+    <div class="header-left">
+        <div>
+            <h1>X-Ray Expert System</h1>
+            <p class="subtitle">Прототип экспертной системы поддержки врачебных решений</p>
+        </div>
+    </div>
+    <nav class="header-nav">
+        <a href="/" class="nav-link">Анализ</a>
+        <a href="/history" class="nav-link active">История</a>
+        <a href="/docs" class="nav-link" target="_blank">API</a>
+    </nav>
+</header>
+
+<main class="app-main">
+
+    <!-- Левая колонка: загрузка и визуализация -->
+    <section class="column column-left">
+
+        <div class="card">
+            <h2 class="card-title">Загрузка исследования</h2>
+            <form id="upload-form" class="upload-form">
+                <label for="file" class="file-drop">
+                    <input type="file" id="file" name="file" accept="image/*" required>
+                    <span class="file-drop-text">Перетащите снимок сюда или нажмите для выбора</span>
+                    <span class="file-drop-hint">JPEG, PNG</span>
+                </label>
+                <button type="submit" class="btn btn-primary" id="submit-btn">
+                    Загрузить и проанализировать
+                </button>
+            </form>
+            <div id="status" class="status"></div>
+        </div>
+
+        <div id="viz-section" class="card hidden">
+            <h2 class="card-title">Тепловая карта Grad-CAM</h2>
+            <div class="cam-wrapper">
+                <img id="cam-image" alt="Grad-CAM">
+            </div>
+            <p class="cam-caption">Области, оказавшие наибольшее влияние на решение модели</p>
+        </div>
+
+        <div id="prob-section" class="card hidden">
+            <h2 class="card-title">Вероятности по патологиям</h2>
+            <ul id="probabilities" class="prob-list"></ul>
+        </div>
+
+    </section>
+
+    <!-- Правая колонка: гипотезы и заключение -->
+    <section class="column column-right">
+
+        <div id="hyp-section" class="card hidden">
+            <h2 class="card-title">Ранжированные гипотезы</h2>
+            <p class="card-subtitle">Сформировано рекомендательным модулем</p>
+            <table id="hypotheses" class="hyp-table">
+                <thead>
+                    <tr>
+                        <th>Патология</th>
+                        <th>P</th>
+                        <th>Косинус</th>
+                        <th>Евклид</th>
+                        <th>Уверенность</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div id="report-section" class="card hidden">
+            <h2 class="card-title">Диагностическое заключение</h2>
+            <pre id="report" class="report-doc"></pre>
+        </div>
+
+    </section>
+
+</main>
+
+<script>
+    const form = document.getElementById('upload-form');
+    const statusEl = document.getElementById('status');
+    const submitBtn = document.getElementById('submit-btn');
+    const fileInput = document.getElementById('file');
+
+    const sections = {
+        viz: document.getElementById('viz-section'),
+        prob: document.getElementById('prob-section'),
+        hyp: document.getElementById('hyp-section'),
+        report: document.getElementById('report-section'),
+    };
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!fileInput.files.length) {
+            statusEl.textContent = 'Выберите файл';
+            return;
+        }
+
+        statusEl.innerHTML = '<span class="spinner"></span> Обработка изображения…';
+        submitBtn.disabled = true;
+        Object.values(sections).forEach(s => s.classList.add('hidden'));
+
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+
+        try {
+            const resp = await fetch('/predict', { method: 'POST', body: formData });
+            if (!resp.ok) {
+                const err = await resp.json();
+                throw new Error(err.error || 'Ошибка обработки');
+            }
+            const data = await resp.json();
+            render(data);
+            statusEl.textContent = `Готово. ID исследования: ${data.study_id}`;
+        } catch (err) {
+            statusEl.textContent = 'Ошибка: ' + err.message;
+        } finally {
+            submitBtn.disabled = false;
+        }
+    });
+
+    function render(data) {
+        document.getElementById('cam-image').src = data.cam_image;
+
+        const probList = document.getElementById('probabilities');
+        probList.innerHTML = '';
+        Object.entries(data.probabilities)
+            .sort((a, b) => b[1] - a[1])
+            .forEach(([name, p]) => {
+                const li = document.createElement('li');
+                const pct = (p * 100).toFixed(1);
+                li.innerHTML = `
+                    <span class="prob-name">${name}</span>
+                    <span class="prob-bar"><span style="width:${pct}%"></span></span>
+                    <span class="prob-value">${pct}%</span>
+                `;
+                probList.appendChild(li);
+            });
+
+        const tbody = document.querySelector('#hypotheses tbody');
+        tbody.innerHTML = '';
+        data.hypotheses.forEach(h => {
+            const conf = h.confidence;
+            const level = conf > 0.6 ? 'high' : conf > 0.3 ? 'mid' : 'low';
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${h.pathology}</td>
+                <td>${h.probability.toFixed(2)}</td>
+                <td>${h.cosine.toFixed(2)}</td>
+                <td>${h.euclidean.toFixed(2)}</td>
+                <td><span class="conf-badge conf-${level}">${(conf * 100).toFixed(0)}%</span></td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        document.getElementById('report').textContent = data.report;
+        Object.values(sections).forEach(s => s.classList.remove('hidden'));
+    }
+</script>
+
+</body>
+</html>

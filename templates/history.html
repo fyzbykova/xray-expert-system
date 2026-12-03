@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>История исследований — X-Ray Expert System</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="app-header">
+    <div class="header-left">
+        <div class="logo">🫁</div>
+        <div>
+            <h1>X-Ray Expert System</h1>
+            <p class="subtitle">История исследований</p>
+        </div>
+    </div>
+    <nav class="header-nav">
+        <a href="/" class="nav-link">Анализ</a>
+        <a href="/history" class="nav-link active">История</a>
+        <a href="/docs" class="nav-link" target="_blank">API</a>
+    </nav>
+</header>
+
+<main class="app-main history-main">
+    <div class="card">
+        <div class="history-header">
+            <h2 class="history-title">Сохранённые исследования</h2>
+            <span class="history-count" id="history-count"></span>
+        </div>
+
+        <table class="history-table" id="history-table">
+            <thead>
+                <tr>
+                    <th class="col-id">ID</th>
+                    <th class="col-date">Дата и время</th>
+                    <th class="col-summary">Краткое заключение</th>
+                    <th class="col-action">Действие</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td colspan="4" class="history-empty">Загрузка…</td></tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<!-- Модальное окно -->
+<div class="modal-backdrop hidden" id="modal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 id="modal-title">Исследование</h3>
+            <button class="modal-close" id="modal-close" type="button">×</button>
+        </div>
+        <pre class="report-doc" id="modal-report"></pre>
+    </div>
+</div>
+
+<script>
+    const tbody = document.querySelector('#history-table tbody');
+    const countEl = document.getElementById('history-count');
+    const modal = document.getElementById('modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalReport = document.getElementById('modal-report');
+    const modalClose = document.getElementById('modal-close');
+
+    // --- Управление модальным окном (вешаем сразу, до загрузки данных) ---
+    function openModal(title, text) {
+        modalTitle.textContent = title;
+        modalReport.textContent = text;
+        modal.classList.remove('hidden');
+    }
+
+    function closeModal() {
+        modal.classList.add('hidden');
+    }
+
+    modalClose.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeModal();
+    });
+
+    // --- Извлечение краткого заключения ---
+    function extractSummary(report) {
+        if (!report) return '(нет данных)';
+        const lines = report.split('\n');
+        const concl = lines.find(l => l.toLowerCase().startsWith('заключение:'));
+        if (concl) return concl.replace(/^заключение:\s*/i, '').trim();
+        const desc = lines.find(l => l.toLowerCase().startsWith('описание:'));
+        if (desc) return desc.replace(/^описание:\s*/i, '').slice(0, 120);
+        return (lines.find(l => l.trim().length > 0) || '').slice(0, 120) || '(нет данных)';
+    }
+
+    // --- Загрузка списка ---
+    function loadHistory() {
+        fetch('/studies')
+            .then(r => {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            })
+            .then(data => {
+                tbody.innerHTML = '';
+                if (!data.length) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="history-empty">Исследований пока нет</td></tr>';
+                    countEl.textContent = '';
+                    return;
+                }
+                countEl.textContent = `Всего: ${data.length}`;
+                data.forEach(s => {
+                    const summary = extractSummary(s.report);
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td class="col-id">${s.id}</td>
+                        <td class="col-date">${s.created_at}</td>
+                        <td class="col-summary" title="${summary.replace(/"/g, '&quot;')}">${summary}</td>
+                        <td class="col-action"><button class="btn-small" data-id="${s.id}">Открыть</button></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+                tbody.querySelectorAll('button[data-id]').forEach(btn => {
+                    btn.addEventListener('click', () => openStudy(btn.dataset.id));
+                });
+            })
+            .catch(err => {
+                tbody.innerHTML = `<tr><td colspan="4" class="history-error">Ошибка загрузки: ${err.message}</td></tr>`;
+            });
+    }
+
+    // --- Открытие конкретного исследования ---
+    function openStudy(id) {
+        // Сразу показываем окно с индикатором, чтобы пользователь видел реакцию
+        openModal(`Исследование #${id}`, 'Загрузка…');
+
+        fetch(`/studies/${id}`)
+            .then(r => {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            })
+            .then(data => {
+                modalTitle.textContent = `Исследование #${data.id} — ${data.created_at}`;
+                modalReport.textContent = data.report || '(заключение отсутствует)';
+            })
+            .catch(err => {
+                modalReport.textContent = 'Не удалось загрузить заключение: ' + err.message;
+            });
+    }
+
+    // --- Старт ---
+    loadHistory();
+</script>
+
+</body>
+</html>
