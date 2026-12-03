@@ -25,19 +25,43 @@
 
 ## Структура проекта
 xray-expert-system/
-├── app/
-│ ├── main.py # FastAPI-приложение
-│ ├── service.py # Оркестратор StudyService
-│ ├── models/ # Классификатор и Grad-CAM
-│ ├── recommender/ # Матрица предпочтений, расстояния, движок
-│ ├── report/ # Шаблонный генератор заключений
-│ └── storage/ # SQLite-репозиторий
-├── templates/ # HTML-шаблоны (Jinja2)
-├── static/ # CSS
-├── requirements.txt
-├── Dockerfile
-├── docker-compose.yml
-└── README.md
+│
+├── app/                              # Исходный код приложения
+│   ├── __init__.py
+│   ├── main.py                       # FastAPI-приложение, маршруты
+│   ├── service.py                    # Оркестратор StudyService
+│   │
+│   ├── models/                       # Нейросетевые компоненты
+│   │   ├── __init__.py
+│   │   ├── classifier.py             # ChestXRayClassifier (DenseNet-121)
+│   │   └── gradcam.py                # GradCAMVisualizer
+│   │
+│   ├── recommender/                  # Рекомендательный модуль
+│   │   ├── __init__.py
+│   │   ├── preference_matrix.py      # PreferenceMatrix (CSR/COO)
+│   │   ├── distances.py              # DistanceCalculator (косинус + евклид)
+│   │   └── engine.py                 # RecommendationEngine (top-k + порог)
+│   │
+│   ├── report/                       # Генерация заключений
+│   │   ├── __init__.py
+│   │   └── generator.py              # ReportGenerator (шаблоны)
+│   │
+│   └── storage/                      # Работа с базой данных
+│       ├── __init__.py
+│       └── repository.py             # StudyRepository (SQLite)
+│
+├── templates/                        # HTML-шаблоны (Jinja2)
+│   ├── index.html                    # Главная страница (загрузка + результаты)
+│   └── history.html                  # Страница истории исследований
+│
+├── static/                           # Статические файлы
+│   └── style.css                     # Стили интерфейса
+│
+├── requirements.txt                  # Зависимости Python
+├── Dockerfile                        # Образ для контейнера
+├── docker-compose.yml                # Запуск через Docker Compose
+├── .gitignore                        # Исключения для Git
+└── README.md                         # Описание проекта
 
 
 ## Установка и запуск
@@ -79,15 +103,3 @@ GET /docs - автодокументация (Swagger UI)
 text
 
 ---
-
-## Что сделать после замены
-
-1. Открой `README.md` в VS Code или блокноте.
-2. Удали всё содержимое и вставь текст выше.
-3. Сохрани файл.
-4. В PowerShell из папки проекта:
-
-```powershell
-git add README.md
-git commit -m "Fix README: remove merge conflict markers"
-git push
