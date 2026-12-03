@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # X-Ray Expert System — прототип
 
 Прототип экспертной системы поддержки врачебных решений по рентгенограммам грудной клетки с формированием русскоязычного диагностического заключения.
@@ -20,3 +21,7 @@ python -m venv venv
 source venv/bin/activate   # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 uvicorn app.main:app --host 0.0.0.0 --port 8000
+=======
+# xray-expert-system
+Прототип экспертной системы поддержки врачебных решений по рентгенограммам грудной клетки
+>>>>>>> 22b16f2735b660b40da926e11fbccc6846931011
